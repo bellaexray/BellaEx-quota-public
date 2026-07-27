@@ -1,0 +1,12 @@
+---
+import '../../styles/quote.css';
+import { createAdminSession, isAdminPasswordValid, SESSION_TTL_SECONDS } from '../../lib/auth';
+let error='';
+if(Astro.request.method==='POST'){
+ const data=await Astro.request.formData();
+ if(isAdminPasswordValid(String(data.get('password')))){Astro.cookies.set('bellaex_admin',createAdminSession(),{httpOnly:true,sameSite:'strict',secure:import.meta.env.PROD,path:'/',maxAge:SESSION_TTL_SECONDS});return Astro.redirect(String(data.get('next')||'/admin'));}
+ error='Incorrect password.';
+}
+const next=Astro.url.searchParams.get('next')||'/admin';
+---
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>员工登录 | BellaEx</title></head><body class="admin-body"><header class="appbar"><img src="/bellaex-logo.png"><div><strong>报价工作台</strong><span>员工访问</span></div></header><main class="admin-shell" style="max-width:520px;padding-top:80px"><form method="post" class="card"><div class="section-title"><span>→</span><h2>员工登录</h2></div><p class="muted">请输入报价工作台密码。</p>{error&&<p style="color:#b42318">密码不正确。</p>}<input type="hidden" name="next" value={next}><label>密码<input name="password" type="password" required autofocus></label><button class="primary" style="margin-top:18px;width:100%">进入工作台</button></form></main></body></html>

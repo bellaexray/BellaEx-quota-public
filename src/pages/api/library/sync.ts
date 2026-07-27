@@ -1,0 +1,3 @@
+import type { APIRoute } from 'astro';
+import { syncQuoteItem } from '../../../lib/catalog';
+export const POST: APIRoute = async ({ request }) => { const body = await request.json(); if (!body.item || !['project', 'master', 'both'].includes(body.sync)) return new Response(JSON.stringify({ error: '请选择回写目标' }), { status: 400 }); if (body.sync !== 'project' && !body.item.sourceCatalogId) return new Response(JSON.stringify({ error: '新建设备请使用“沉淀为资料草稿”，不会自动写入正式设备库。' }), { status: 400 }); await syncQuoteItem(body.item, body.sync); return new Response(JSON.stringify({ ok: true }), { headers: { 'content-type': 'application/json' } }); };

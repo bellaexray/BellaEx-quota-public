@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+const root = process.cwd();
+const source = await fs.readFile(path.join(root, 'src/lib/data-paths.ts'), 'utf8');
+assert.match(source, /BELLAEX_DATA_DIR/);
+assert.match(source, /process\.cwd\(\).*\.data/);
+const configured = path.resolve(process.env.BELLAEX_DATA_DIR || path.join(root, '.data'));
+assert.equal(path.basename(path.join(configured, 'quotes.json')), 'quotes.json');
+console.log(JSON.stringify({ ok: true, dataDir: configured }));

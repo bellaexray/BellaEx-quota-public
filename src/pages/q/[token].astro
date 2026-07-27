@@ -1,0 +1,12 @@
+---
+import '../../styles/quote.css';
+import QuotationDocument from '../../components/QuotationDocument.astro';
+import { getQuoteByToken, findNewerRevision } from '../../lib/quotes';
+import { isAdminSessionValid } from '../../lib/auth';
+const q = await getQuoteByToken(Astro.params.token!); if (!q) return new Response('Not found', { status: 404 });
+if (q.status === 'revoked') return new Response('此报价已撤销，如有疑问请联系您的业务代表。', { status: 410 });
+const showEditAction = isAdminSessionValid(Astro.cookies.get('bellaex_admin')?.value);
+const newerRevision = await findNewerRevision(q);
+const brandName = q.brand === 'gaochang' ? '大连高昌' : 'BellaEx';
+---
+<!doctype html><html lang={q.language === 'zh-CN' ? 'zh-CN' : 'en'}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex,nofollow"><title>{q.refNo} | {brandName} Quotation</title></head><body class:list={['quote-page', { 'print-with-cover': Astro.url.searchParams.get('cover') === '1' }]}><QuotationDocument q={q} showEditAction={showEditAction} newerRevisionLabel={newerRevision ? `Rev. ${String(newerRevision.revision).padStart(3, '0')}` : ''}/></body></html>

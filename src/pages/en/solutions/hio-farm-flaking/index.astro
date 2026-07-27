@@ -1,0 +1,77 @@
+---
+import '../../../../styles/global.css';
+
+const whatsapp = 'https://wa.me/861381015155?text=' + encodeURIComponent("Hello BellaEx, I'm interested in the HIO Farm Flaking Solution.");
+const benefits = [
+  ['5 days', 'Ready to operate after arrival'],
+  ['6 m', 'Minimum installation height'],
+  ['19.4 kW', 'System power'],
+  ['0.5–2 TPH', 'Farm-scale capacity'],
+];
+const process = [
+  ['01', 'Clean', 'Corn or barley is screened and prepared below 14% moisture.'],
+  ['02', 'Steam cook', 'Uniform conditioning for 50–60 minutes.'],
+  ['03', 'Flake', 'Precision rolling creates 1.5–2.5 mm flakes.'],
+  ['04', 'Mix & feed', 'Optional drying, then direct integration into TMR.'],
+];
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>HIO Farm Flaking Solution | BellaEx</title>
+    <meta name="description" content="A compact, modular steam flaking solution for cattle farms and ruminant feed producers." />
+  </head>
+  <body>
+    <header class="nav shell">
+      <a href="#top" aria-label="BellaEx home"><img src="/bellaex-logo.png" alt="BellaEx" /></a>
+      <nav><a href="#process">Process</a><a href="#solution">Solution</a><a href="#downloads">Downloads</a></nav>
+      <a class="button small" href={whatsapp} target="_blank">WhatsApp</a>
+    </header>
+
+    <main id="top">
+      <section class="hero">
+        <div class="shell hero-grid">
+          <div class="hero-copy">
+            <p class="eyebrow">HIO FARM FLAKING SYSTEM</p>
+            <h1>Fresh steam-flaked grain, made right on your farm.</h1>
+            <p class="lead">A compact all-in-one solution for ranches and ruminant feed producers—built for rapid installation, simple operation and flexible output.</p>
+            <div class="actions"><a class="button" href={whatsapp} target="_blank">Discuss your project</a><a class="text-link" href="#solution">Explore the solution →</a></div>
+          </div>
+          <div class="hero-visual" aria-label="HIO system visual placeholder">
+            <div class="machine-card"><span>HIO</span><small>COOKING + FLAKING</small></div>
+            <div class="grain grain-a"></div><div class="grain grain-b"></div><div class="grain grain-c"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="metrics shell">
+        {benefits.map(([value, label]) => <article><strong>{value}</strong><span>{label}</span></article>)}
+      </section>
+
+      <section class="section shell split">
+        <div><p class="eyebrow">BUILT FOR THE FARM</p><h2>Industrial flaking quality without an industrial building.</h2></div>
+        <div class="copy"><p>Designed for ranches with more than 1,000 head and small to medium ruminant feed mills, HIO brings steam cooking and precision flaking together in one modular platform.</p><p>Start producing in about 50 minutes. One part-time operator can manage the system after startup.</p></div>
+      </section>
+
+      <section id="process" class="section dark">
+        <div class="shell"><p class="eyebrow yellow">HOW HIO WORKS</p><h2>From whole grain to feed-ready flakes.</h2>
+          <div class="process-grid">{process.map(([n,title,text]) => <article><span>{n}</span><h3>{title}</h3><p>{text}</p></article>)}</div>
+        </div>
+      </section>
+
+      <section id="solution" class="section shell">
+        <div class="section-heading"><div><p class="eyebrow">ONE PLATFORM, THREE OUTPUTS</p><h2>Choose the capacity that fits your herd.</h2></div><p>Start with the capacity you need today. The modular system supports future relocation, expansion and supporting equipment upgrades.</p></div>
+        <div class="capacity-grid"><article><span>Compact</span><strong>0.5 TPH</strong><p>For smaller daily batches and flexible production.</p></article><article class="featured"><span>Farm favorite</span><strong>1 TPH</strong><p>Balanced capacity for established cattle farms.</p></article><article><span>High output</span><strong>2 TPH</strong><p>For larger ranches and feed production.</p></article></div>
+      </section>
+
+      <section class="section pale"><div class="shell split"><div><p class="eyebrow">WHY HIO</p><h2>A system designed around faster returns.</h2></div><ul class="checklist"><li>Save workshop construction investment</li><li>Reduce annual labor requirements</li><li>Improve grain digestion and absorption efficiency</li><li>SS304 modular construction for long service life</li><li>Optional drying, cooling and steam generation</li></ul></div></section>
+
+      <section id="downloads" class="section shell download"><div><p class="eyebrow">PROJECT RESOURCES</p><h2>Need drawings or a complete proposal?</h2><p>PDF brochures, flow charts and technical drawings will be available here.</p></div><div class="download-actions"><button disabled>PDF coming soon</button><a class="button" href={whatsapp} target="_blank">Request files on WhatsApp</a></div></section>
+    </main>
+
+    <footer><div class="shell"><img src="/bellaex-logo.png" alt="BellaEx"/><p>Excellent solutions for grain processing.</p><a href={whatsapp} target="_blank">+86 138 1015 1555</a></div></footer>
+    <a class="whatsapp-float" href={whatsapp} target="_blank" aria-label="Contact BellaEx on WhatsApp">WA</a>
+  </body>
+</html>

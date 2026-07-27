@@ -1,0 +1,5 @@
+import type { APIRoute } from 'astro';
+import { deleteProject, getProject, saveProject, updateProjectEquipment } from '../../../lib/catalog';
+export const GET: APIRoute = async ({ params }) => { const project = await getProject(params.id!); return project ? new Response(JSON.stringify(project), { headers: { 'content-type': 'application/json' } }) : new Response('Not found', { status: 404 }); };
+export const PUT: APIRoute = async ({ params, request }) => { const body = await request.json(); if (body.itemCode) { const item = await updateProjectEquipment(params.id!, body.itemCode, body.patch || {}, body.sync || 'none'); return new Response(JSON.stringify(item), { headers: { 'content-type': 'application/json' } }); } const project = await saveProject({ ...body, id: params.id }); return new Response(JSON.stringify(project), { headers: { 'content-type': 'application/json' } }); };
+export const DELETE: APIRoute = async ({ params }) => { await deleteProject(params.id!); return new Response(null, { status: 204 }); };

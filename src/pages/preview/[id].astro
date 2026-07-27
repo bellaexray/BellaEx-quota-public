@@ -1,0 +1,7 @@
+---
+import '../../styles/quote.css';
+import QuotationDocument from '../../components/QuotationDocument.astro';
+import { getPreview } from '../../lib/previews';
+const q = getPreview(Astro.params.id!); if (!q) return new Response('Preview expired or not found', { status: 404 });
+---
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Quotation Preview | BellaEx</title></head><body class="quote-page preview-document"><QuotationDocument q={q} showActions={false}/></body></html>

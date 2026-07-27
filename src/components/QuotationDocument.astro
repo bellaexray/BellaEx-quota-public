@@ -1,0 +1,177 @@
+---
+import type { Quote } from '../lib/quotes';
+import { stageTotals, totals } from '../lib/quotes';
+import { formatQuoteMoney } from '../lib/currency';
+
+const { q, showActions = true, showEditAction = false, newerRevisionLabel = '' } = Astro.props as { q: Quote; showActions?: boolean; showEditAction?: boolean; newerRevisionLabel?: string };
+const calculated = totals(q);
+const included = q.items.filter(item => item.included);
+const stages = stageTotals(q);
+const money = (value: number) => formatQuoteMoney(value, q.currency);
+const power = (value: number) => Number(value || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
+const isZh = q.language === 'zh-CN';
+const brandName = q.brand === 'gaochang' ? '大连高昌' : 'BellaEx';
+const brandLogo = q.brandLogo || (q.brand === 'gaochang' ? '/gaochang-logo.png' : '/bellaex-logo.png');
+const documentTitle = isZh ? '设备供应报价方案' : 'EQUIPMENT SUPPLY PROPOSAL';
+const t = {
+  confidential: isZh ? '内部商务报价方案' : 'CONFIDENTIAL COMMERCIAL PROPOSAL',
+  preparedFor: isZh ? '报价客户' : 'Prepared for',
+  reference: isZh ? '报价编号' : 'Reference',
+  revision: isZh ? '版本' : 'Revision',
+  date: isZh ? '日期' : 'Date',
+  summary: isZh ? '报价汇总' : 'Quotation Summary',
+  item: isZh ? '项目' : 'Item',
+  description: isZh ? '描述' : 'Description',
+  model: isZh ? '型号' : 'Model',
+  qty: isZh ? '数量' : 'Qty',
+  power: isZh ? '功率 kW' : 'Power kW',
+  amount: isZh ? `金额 ${q.currency}` : `Amount ${q.currency}`,
+  unit: isZh ? '单位' : 'Unit',
+  total: isZh ? '合计' : 'Total',
+  commercialTerms: isZh ? '商务条款' : 'Commercial Terms',
+  supplyList: isZh ? '供货清单' : 'Supply List',
+  equipmentDetails: isZh ? '设备详情' : 'Equipment Details',
+  features: isZh ? '特点' : 'Features',
+  consist: isZh ? '组成部分' : 'Consist Of',
+  technical: isZh ? '技术参数' : 'Technical Parameters',
+  configuration: isZh ? '生产配置' : 'Production Configuration',
+  supplier: isZh ? '供应商' : 'Supplier',
+  buyer: isZh ? '采购方' : 'Buyer',
+  end: isZh ? '报价结束' : 'END OF QUOTATION',
+};
+const stageFor = (item: Quote['items'][number]) => ({ code: item.stageCode || (item.group === 'optional' ? 'O' : 'S'), name: item.stageName || (item.group === 'optional' ? 'Optional Equipment' : 'Standard Equipment') });
+const groups = new Map<string, typeof included>();
+for (const item of included) {
+  const stage = stageFor(item);
+  const key = `${stage.code}|${stage.name}`;
+  groups.set(key, [...(groups.get(key) || []), item]);
+}
+const finalLabel = `${isZh ? '最终价格' : 'Final Price'}: ${q.incoterm}${['CFR', 'CIF'].includes(q.incoterm) && q.destinationPort ? ` ${q.destinationPort}` : ''}`;
+const fee = (isEnabled: boolean, value: number) => isEnabled ? money(value) : (isZh ? '不包含' : 'NOT INCLUDED');
+const terms = [
+  [isZh ? '付款条款' : 'Payment Terms', q.paymentTerms], [isZh ? '交货期' : 'Delivery Time', q.deliveryTime], [isZh ? '价格基础' : 'Price Basis', q.priceBasis],
+  [isZh ? '有效期' : 'Validity', q.validUntil ? `${isZh ? '有效期至' : 'Valid until'}: ${q.validUntil}` : ''], [isZh ? '收款银行' : 'Beneficiary Bank', q.beneficiaryBank],
+  [isZh ? '银行地址' : 'Bank Address', q.bankAddress], ['SWIFT Code', q.swiftCode], [isZh ? '收款人' : 'Beneficiary Name', q.beneficiaryName],
+  [isZh ? '收款账号' : 'Beneficiary A/C No.', q.beneficiaryAccountNo], [isZh ? '备注' : 'Note', q.note],
+];
+---
+
+<section class="proposal-cover print-cover">
+  {brandLogo ? <img class="cover-logo" src={brandLogo} alt={brandName}> : <div class="cover-logo-text">{brandName}</div>}
+  <img class="cover-factory" src="/cover-factory.jpg" alt="BellaEx factory">
+  <div class="cover-copy">
+    <p>{t.confidential}</p>
+    <h1>{q.project || 'Equipment Supply Proposal'}</h1>
+    <h2>{t.preparedFor} {q.customer}</h2>
+    <dl><dt>{t.reference}</dt><dd>{q.refNo}</dd><dt>{t.revision}</dt><dd>{String(q.revision).padStart(3, '0')}</dd><dt>{t.date}</dt><dd>{q.date}</dd></dl>
+  </div>
+</section>
+
+<div class="quote-document">
+  <header class="quote-head">
+    {brandLogo ? <img src={brandLogo} alt={brandName}> : <strong class="quote-brand-text">{brandName}</strong>}
+    <div class="meta"><h1>{documentTitle}</h1><p>{brandName} · {q.refNo} · Rev. {String(q.revision).padStart(3, '0')}</p><p>{q.date} · {q.currency}</p></div>
+  </header>
+  <main class="quote-content">
+    {newerRevisionLabel && <section class="newer-revision-banner">此报价已有更新版本（{newerRevisionLabel}），以下内容可能已过期，请联系您的业务代表确认最新报价。</section>}
+    <section class="quote-banner">
+      <div class="quote-recipient"><p>{t.preparedFor}</p><h2>{q.customer}</h2><p>{q.project}</p></div>
+      <div class="supplier-banner"><p class="supplier-name">{q.supplierName}</p><p>{q.supplierContact} · {q.supplierTel}</p><p>{q.supplierEmail}</p></div>
+    </section>
+    <section class="quote-section overview">
+      <h3>{t.summary}</h3>
+      <table class="overview-table"><thead><tr><th>{t.item}</th><th>{t.description}</th><th>{t.power}</th><th>{t.amount}</th></tr></thead><tbody>
+        {stages.map(stage => <tr><td>{stage.code}</td><td>{stage.name}</td><td class="number">{power(stage.power)}</td><td class="number">{money(stage.amount)}</td></tr>)}
+        <tr class="exwork"><td></td><td>{isZh ? '出厂价' : 'EX-Work Price'}</td><td></td><td class="number">{money(calculated.exw)}</td></tr>
+        <tr><td></td><td>{isZh ? '包装及内陆运费' : 'Packing Cost And Inland Freight'} ({q.loadingPort || 'Loading Port'})</td><td></td><td class="number">{fee(q.includePacking, calculated.packing)}</td></tr>
+        <tr><td></td><td>{isZh ? '海运费' : 'Sea Freight Cost'}{q.destinationPort ? ` (${q.destinationPort})` : ''}</td><td></td><td class="number">{fee(q.includeFreight, calculated.freight)}</td></tr>
+        <tr><td></td><td>{isZh ? '保险费' : 'Insurance Cost'}</td><td></td><td class="number">{fee(q.includeInsurance, calculated.insurance)}</td></tr>
+        <tr><td></td><td>{isZh ? '工程服务' : 'Engineering And Service'}</td><td></td><td class="number">{fee(q.includeService, calculated.service)}</td></tr>
+        <tr class="final"><td></td><td>{finalLabel}</td><td></td><td class="number">{money(calculated.total)}</td></tr>
+      </tbody></table>
+    </section>
+    <section class="quote-section commercial-terms">
+      <h3>{t.commercialTerms}</h3>
+      <table class="terms-table"><tbody>{terms.filter(([, value]) => value).map(([label, value]) => <tr><th>{label}</th><td>{value}</td></tr>)}</tbody></table>
+      <div class="signatories"><div><h4>{t.supplier}</h4><p>{q.supplierName}</p></div><div><h4>{t.buyer}</h4><p>{q.customer}</p></div></div>
+    </section>
+    <section class="quote-section supply-list">
+      <h3>{t.supplyList}</h3>
+      <table class="supply-table large"><thead><tr><th rowspan="2">{t.item}</th><th rowspan="2">{t.description}</th><th rowspan="2">{t.model}</th><th rowspan="2">{t.qty}</th><th colspan="2">{t.power}</th><th colspan="2">{t.amount}</th></tr><tr><th>{t.unit}</th><th>{t.total}</th><th>{t.unit}</th><th>{t.total}</th></tr></thead><tbody>
+        {[...groups.entries()].map(([key, rows]) => <><tr class="group-row"><td colspan="8">{key.replace('|', ' · ')}</td></tr>{rows.map(item => <tr><td>{item.item}</td><td>{item.description}</td><td>{item.model}</td><td class="center">{item.qty}</td><td class="number">{power(item.unitPower || 0)}</td><td class="number">{power(item.qty * (item.unitPower || 0))}</td><td class="number">{money(item.unitPrice)}</td><td class="number">{money(item.qty * item.unitPrice)}</td></tr>)}</>)}
+      </tbody></table>
+    </section>
+    <section class="quote-section equipment-details">
+      <h3>{t.equipmentDetails}</h3>
+      {[...groups.entries()].map(([key, rows]) => <>
+        <h4 class="equipment-stage-heading">{key.replace('|', ' · ')}</h4>
+        {rows.map(item => <article class:list={['product-details-card', { 'has-image': Boolean(item.image) }]}>
+          <h3>{`${item.item || 'ITEM'} · ${(item.description || 'EQUIPMENT').toUpperCase()}`}</h3>
+          <dl class="detail-summary"><div><dt>{t.model}</dt><dd>{item.model || '/'}</dd></div><div class="summary-qty"><dt>{isZh ? '数量' : 'Quantity'}</dt><dd>{item.qty}</dd></div><div class="summary-power"><dt>{isZh ? '功率 单台 / 合计' : 'Power Unit / Total'}</dt><dd>{power(item.unitPower || 0)} / {power(item.qty * (item.unitPower || 0))} kW</dd></div><div><dt>{isZh ? `金额 单台 / 合计 (${q.currency})` : `Amount Unit / Total (${q.currency})`}</dt><dd>{money(item.unitPrice)} / {money(item.qty * item.unitPrice)}</dd></div></dl>
+          <div class="detail-content"><div class="detail-copy">
+            {item.sections?.features?.length && <><h4>{t.features}</h4><ol>{item.sections.features.map(value => <li>{value}</li>)}</ol></>}
+            {item.sections?.consist?.length && <><h4>{t.consist}</h4><ol>{item.sections.consist.map(value => <li>{value}</li>)}</ol></>}
+            {(['technical', 'configuration'] as const).map(kind => { const rows = item.sections?.[kind]; const selections = kind === 'configuration' ? item.configurationSelections || [] : []; return (rows?.length || selections.length) && <><h4>{kind === 'technical' ? t.technical : t.configuration}</h4>{rows?.map(row => <div class="parameter"><span>{row.label}</span><span>{row.value}</span></div>)}{selections.map(selection => <div class="parameter"><span>{isZh ? selection.nameZh || selection.key : selection.key}</span><span>{isZh ? selection.nameZh || selection.nameEn : selection.nameEn || selection.nameZh}</span></div>)}</>; })}
+          </div>{item.image && <button class="detail-image image-zoom" type="button" data-image={item.image} data-alt={item.description || 'Equipment image'} aria-label={`Enlarge ${item.description || 'equipment image'}`}><img src={item.image} alt={item.description}></button>}</div>
+        </article>)}
+      </>)}
+    </section>
+    <section class="quotation-end"><p>{t.end}</p></section>
+  </main>
+  <footer class="quote-print-footer"><span>{q.date}</span><span>{q.refNo} · {brandName}</span><span>PAGE <i></i></span></footer>
+</div>
+<dialog class="image-lightbox" aria-label="Product image preview"><button type="button" class="image-lightbox-close" aria-label="Close image preview">×</button><img alt=""></dialog>
+{showActions && <div class="quote-actions quote-actions-bottom">{showEditAction && <a href={`/admin?${q.status === 'draft' ? 'edit' : 'revise'}=${q.id}`}>返回修改 / Back to Edit</a>}<a href={`/api/quote/${q.token}/xlsx`}>下载 Excel / Download Excel</a><a class="download-pdf" href={`/api/quote/${q.token}/pdf`} target="_blank">下载 PDF / Download PDF</a><label><input class="cover-toggle" type="checkbox"> 打印时包含封面 / Include Cover</label><button class="print-quote">打印 / 保存 PDF / Print / Save PDF</button></div>}
+{showActions && q.status === 'published' && !q.response && <div class="response-panel" id="response-panel" data-token={q.token}>
+  <p>请确认您对本次报价的意向 / Please confirm your decision on this quotation</p>
+  <div class="response-buttons"><button type="button" class="respond-btn respond-accept" data-decision="accepted">接受报价 / Accept</button><button type="button" class="respond-btn respond-decline" data-decision="declined">谢绝报价 / Decline</button></div>
+  <form class="response-form" hidden>
+    <label>您的姓名 / Your Name<input type="text" class="response-name" required></label>
+    <label>备注（可选）/ Note (optional)<textarea class="response-note"></textarea></label>
+    <div class="response-form-actions"><button type="button" class="response-cancel">取消 / Cancel</button><button type="submit" class="response-submit primary">提交 / Submit</button></div>
+  </form>
+</div>}
+{showActions && q.response && <div class="response-panel response-panel-done">
+  <p>{q.response.decision === 'accepted' ? '✓ 您已接受本次报价 / You accepted this quotation' : '您已谢绝本次报价 / You declined this quotation'} · {q.response.name} · {new Date(q.response.at).toLocaleString('zh-CN')}</p>
+  {q.response.note && <p class="response-note-display">备注 / Note：{q.response.note}</p>}
+</div>}
+<script>
+  const cover = document.querySelector<HTMLInputElement>('.cover-toggle');
+  const printButton = document.querySelector<HTMLButtonElement>('.print-quote');
+  const pdfLink = document.querySelector<HTMLAnchorElement>('.download-pdf');
+  cover?.addEventListener('change', () => { if (pdfLink) pdfLink.href = `${pdfLink.href.split('?')[0]}${cover.checked ? '?cover=1' : ''}`; });
+  printButton?.addEventListener('click', () => { document.body.classList.toggle('print-with-cover', Boolean(cover?.checked)); window.print(); });
+  window.addEventListener('message', event => { if (event.data?.type === 'bellaex-cover') document.body.classList.toggle('print-with-cover', Boolean(event.data.enabled)); });
+  const imageDialog = document.querySelector<HTMLDialogElement>('.image-lightbox');
+  const lightboxImage = imageDialog?.querySelector('img');
+  document.querySelectorAll<HTMLButtonElement>('.image-zoom').forEach(button => button.addEventListener('click', () => {
+    if (!imageDialog || !lightboxImage) return;
+    lightboxImage.src = button.dataset.image || '';
+    lightboxImage.alt = button.dataset.alt || 'Equipment image';
+    imageDialog.showModal();
+  }));
+  imageDialog?.querySelector('.image-lightbox-close')?.addEventListener('click', () => imageDialog.close());
+  imageDialog?.addEventListener('click', event => { if (event.target === imageDialog) imageDialog.close(); });
+  const responsePanel = document.querySelector<HTMLElement>('#response-panel');
+  const responseForm = responsePanel?.querySelector<HTMLFormElement>('.response-form');
+  const responseButtons = responsePanel?.querySelector<HTMLElement>('.response-buttons');
+  let pendingDecision = '';
+  responsePanel?.querySelectorAll<HTMLButtonElement>('.respond-btn').forEach(button => button.addEventListener('click', () => {
+    pendingDecision = button.dataset.decision || '';
+    if (responseForm) responseForm.hidden = false;
+    if (responseButtons) responseButtons.hidden = true;
+  }));
+  responsePanel?.querySelector('.response-cancel')?.addEventListener('click', () => {
+    if (responseForm) responseForm.hidden = true;
+    if (responseButtons) responseButtons.hidden = false;
+  });
+  responseForm?.addEventListener('submit', async event => {
+    event.preventDefault();
+    const name = responseForm.querySelector<HTMLInputElement>('.response-name')?.value.trim() || '';
+    const note = responseForm.querySelector<HTMLTextAreaElement>('.response-note')?.value.trim() || '';
+    if (!name) return;
+    const response = await fetch('/api/respond', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: responsePanel?.dataset.token, decision: pendingDecision, name, note }) });
+    if (!response.ok) { alert('提交失败，请重试 / Submit failed, please retry'); return; }
+    location.reload();
+  });
+</script>

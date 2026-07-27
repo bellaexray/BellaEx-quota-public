@@ -1,0 +1,50 @@
+---
+import '../../styles/quote.css';
+import { listQuotes, totals } from '../../lib/quotes';
+const quotes = await listQuotes();
+const labels: Record<string, string> = { draft: '草稿未发布', published: '已发布', accepted: '已接受', declined: '已拒绝', revoked: '已撤销' };
+const responseLabels: Record<string, string> = { accepted: '客户已接受', declined: '客户已谢绝' };
+---
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>报价记录 | BellaEx</title></head>
+<body class="admin-body"><header class="appbar"><img src="/bellaex-logo.png" alt="BellaEx"><div><strong>报价记录</strong><span>报价版本与客户链接</span></div><nav class="topnav"><a href="/admin">报价工作台</a><a href="/admin/catalog" target="_blank">设备库 ↗</a></nav></header>
+<main class="admin-shell"><section class="intro"><div><p class="kicker">QUOTATION HISTORY</p><h1>报价记录</h1><p>按 CRM 客户编号、客户公司、项目名称或 QT 编号查找所有报价版本。</p></div><div class="stat"><strong>{quotes.length}</strong><span>份报价</span></div></section>
+<section class="card quotation-records"><div class="records-toolbar"><input id="search" placeholder="搜索 CRM、客户、项目或 QT 编号"><select id="status-filter"><option value="">全部状态</option><option value="draft">草稿未发布</option><option value="published">已发布</option><option value="accepted">已接受</option><option value="declined">已拒绝</option><option value="revoked">已撤销</option></select><button type="button" id="cleanup-drafts" class="small-btn">清理陈旧草稿</button></div><div class="record-list">{quotes.map(q => <article class="quotation-record" data-status={q.status} data-search={`${q.crmCustomerId || ''} ${q.customer} ${q.project} ${q.refNo}`.toLowerCase()}><div class="record-main"><h2>{q.customer || '未命名客户'} <span>·</span> {q.project || '未命名项目'}</h2><div class="record-meta"><span>CRM {q.crmCustomerId || '未填写'}</span><span>{q.refNo}</span><span>Rev. {String(q.revision).padStart(3, '0')}</span><span>{q.incoterm}</span><span>{q.currency} {totals(q).total.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span><span>有效期 {q.validUntil || '未填写'}</span><span>更新 {new Date(q.updatedAt).toLocaleString('zh-CN')}</span>{q.lastEditedBy && <span>编辑人 {q.lastEditedBy}</span>}{q.response && <span class="response-tag">{responseLabels[q.response.decision]} · {q.response.name}</span>}</div></div><div class="record-actions"><span class:list={['pill', `status-${q.status}`]}>{labels[q.status] || q.status}</span><a class="small-btn" href={`/q/${q.token}`} target="_blank">客户页</a><a class="small-btn" href={q.status === 'draft' ? `/admin?edit=${q.id}` : `/admin?revise=${q.id}`}>{q.status === 'draft' ? '继续编辑' : '创建新版本'}</a>{q.revision > 1 && <a class="small-btn" href={`/admin/quotes/${q.id}/diff`}>对比上一版本</a>}<button type="button" class="small-btn duplicate-quote" data-id={q.id}>复制为新报价</button>{q.status !== 'draft' && <button type="button" class="small-btn to-project" data-id={q.id}>导入为参考项目</button>}{q.status !== 'draft' && q.status !== 'revoked' && <button type="button" class="small-btn danger revoke-quote" data-id={q.id}>撤销</button>}<button type="button" class="small-btn danger delete-quote" data-id={q.id}>删除</button></div></article>)}</div></section></main>
+<script>
+  const search = document.querySelector<HTMLInputElement>('#search'); const filter = document.querySelector<HTMLSelectElement>('#status-filter');
+  function update() { const term = (search?.value || '').toLowerCase(); const status = filter?.value || ''; document.querySelectorAll<HTMLElement>('.quotation-record').forEach(row => { row.hidden = !(row.dataset.search || '').includes(term) || Boolean(status && row.dataset.status !== status); }); }
+  search?.addEventListener('input', update); filter?.addEventListener('change', update);
+  document.querySelectorAll<HTMLButtonElement>('.delete-quote').forEach(button => button.addEventListener('click', async () => {
+    if (!confirm('确认删除这条报价记录？此操作不可在界面撤销（服务器保留自动备份）。')) return;
+    const response = await fetch(`/api/quotes/${button.dataset.id}`, { method: 'DELETE' });
+    if (!response.ok) { alert('删除失败'); return; }
+    button.closest('.quotation-record')?.remove();
+  }));
+  document.querySelectorAll<HTMLButtonElement>('.to-project').forEach(button => button.addEventListener('click', async () => {
+    if (!confirm('把这条报价的设备清单导入为参考项目？')) return;
+    const response = await fetch(`/api/quotes/${button.dataset.id}/to-project`, { method: 'POST' });
+    const project = await response.json();
+    if (!response.ok) { alert(project.error || '导入失败'); return; }
+    if (confirm('已导入为参考项目，是否现在打开查看？')) location.href = `/admin/catalog/${project.id}`;
+  }));
+  document.querySelectorAll<HTMLButtonElement>('.revoke-quote').forEach(button => button.addEventListener('click', async () => {
+    if (!confirm('撤销后，客户链接、PDF、Excel 下载都会失效。确认撤销这条报价？')) return;
+    const response = await fetch(`/api/quotes/${button.dataset.id}/revoke`, { method: 'POST' });
+    if (!response.ok) { alert('撤销失败'); return; }
+    location.reload();
+  }));
+  document.querySelectorAll<HTMLButtonElement>('.duplicate-quote').forEach(button => button.addEventListener('click', async () => {
+    const response = await fetch(`/api/quotes/${button.dataset.id}/copy`, { method: 'POST' });
+    const quote = await response.json();
+    if (!response.ok) { alert(quote.error || '复制失败'); return; }
+    location.href = `/admin?edit=${quote.id}`;
+  }));
+  document.querySelector<HTMLButtonElement>('#cleanup-drafts')?.addEventListener('click', async () => {
+    if (!confirm('清理超过 30 天未更新的草稿？此操作不可在界面撤销（服务器保留自动备份）。')) return;
+    const response = await fetch('/api/quotes/cleanup-drafts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ days: 30 }) });
+    const result = await response.json();
+    if (!response.ok) { alert('清理失败'); return; }
+    alert(`已清理 ${result.removed} 份陈旧草稿。`);
+    location.reload();
+  });
+</script></body></html>

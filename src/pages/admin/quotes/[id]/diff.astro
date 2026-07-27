@@ -1,0 +1,31 @@
+---
+import '../../../../styles/quote.css';
+import { getQuote, findPreviousRevision, diffQuotes } from '../../../../lib/quotes';
+const quote = await getQuote(Astro.params.id!);
+if (!quote) return new Response('Not found', { status: 404 });
+const previous = await findPreviousRevision(quote);
+const diff = previous ? diffQuotes(previous, quote) : null;
+const money = (value: number) => `${quote.currency} ${Number(value || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+---
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>版本对比 · {quote.refNo} | BellaEx</title></head>
+<body class="admin-body">
+<header class="appbar"><img src="/bellaex-logo.png" alt="BellaEx"><div><strong>版本对比</strong><span>{quote.refNo} · Rev. {String(quote.revision).padStart(3, '0')}</span></div><a class="ghost" href="/admin/quotes">返回报价记录</a></header>
+<main class="admin-shell">
+  {!previous && <section class="card"><p class="muted">这是 {quote.refNo} 的第一个版本，没有可对比的历史版本。</p></section>}
+  {diff && <>
+    <section class="intro"><div><p class="kicker">REVISION DIFF</p><h1>Rev. {String(previous!.revision).padStart(3, '0')} → Rev. {String(quote.revision).padStart(3, '0')}</h1><p>总价 {money(diff.totalBefore)} → {money(diff.totalAfter)}（{diff.totalAfter >= diff.totalBefore ? '+' : ''}{money(diff.totalAfter - diff.totalBefore)}）</p></div></section>
+    <section class="card">
+      <div class="section-title"><span>+</span><h2>新增设备（{diff.added.length}）</h2></div>
+      {diff.added.length ? <div class="project-items">{diff.added.map(item => <article class="project-item"><div><h3>{item.item} · {item.description}</h3><p>{item.model || 'No model'} · Qty {item.qty} · {money(item.unitPrice)}</p></div></article>)}</div> : <p class="muted">无新增设备。</p>}
+    </section>
+    <section class="card">
+      <div class="section-title"><span>-</span><h2>移除设备（{diff.removed.length}）</h2></div>
+      {diff.removed.length ? <div class="project-items">{diff.removed.map(item => <article class="project-item"><div><h3>{item.item} · {item.description}</h3><p>{item.model || 'No model'} · Qty {item.qty} · {money(item.unitPrice)}</p></div></article>)}</div> : <p class="muted">无移除设备。</p>}
+    </section>
+    <section class="card">
+      <div class="section-title"><span>~</span><h2>改动设备（{diff.changed.length}）</h2></div>
+      {diff.changed.length ? <div class="project-items">{diff.changed.map(row => <article class="project-item"><div><h3>{row.item} · {row.description}</h3><p>{row.fields.map(([label, before, after]) => `${label}：${before} → ${after}`).join(' · ')}</p></div></article>)}</div> : <p class="muted">无字段改动。</p>}
+    </section>
+  </>}
+</main>
+</body></html>
